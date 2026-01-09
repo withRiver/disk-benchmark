@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>磁盘性能测试报告 - {{.TaskID}}</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px;
+        }
+        .card-header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        .card-header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .card-body {
+            padding: 24px;
+        }
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #eee;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .info-item {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 8px;
+        }
+        .info-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .info-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-top: 4px;
+        }
+        .metric-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+        }
+        .metric-card.blue { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .metric-card.green { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+        .metric-card.orange { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .metric-card.purple { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        .metric-value {
+            font-size: 42px;
+            font-weight: 700;
+        }
+        .metric-unit {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        .metric-label {
+            font-size: 14px;
+            margin-top: 8px;
+            opacity: 0.9;
+        }
+        .chart-container {
+            height: 300px;
+            margin: 20px 0;
+        }
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-optimal {
+            background: #d4edda;
+            color: #155724;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255,255,255,0.8);
+            font-size: 14px;
+        }
+        @media print {
+            body { background: white; padding: 0; }
+            .card { box-shadow: none; border: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="card">
+            <div class="card-header">
+                <h1>磁盘性能测试报告</h1>
+                <p>任务 ID: {{.TaskID}} | 生成时间: {{.GeneratedAt.Format "2006-01-02 15:04:05"}}</p>
+            </div>
+        </div>
+
+        <!-- System Info -->
+        {{if .SystemInfo}}
+        <div class="card">
+            <div class="card-body">
+                <h2 class="section-title">系统信息</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">主机名</div>
+                        <div class="info-value">{{.SystemInfo.Hostname}}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">操作系统</div>
+                        <div class="info-value">{{.SystemInfo.OS}}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">内核版本</div>
+                        <div class="info-value">{{.SystemInfo.Kernel}}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">CPU</div>
+                        <div class="info-value">{{.SystemInfo.CPUModel}}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">CPU 核心数</div>
+                        <div class="info-value">{{.SystemInfo.CPUCores}}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">内存</div>
+                        <div class="info-value">{{formatBytes .SystemInfo.MemoryTotal}}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {{end}}
+
+        <!-- Bandwidth Results -->
+        {{if .Result.Bandwidth}}
+        <div class="card">
+            <div class="card-body">
+                <h2 class="section-title">带宽测试结果</h2>
+                <div class="results-grid">
+                    <div class="metric-card blue">
+                        <div class="metric-value">{{printf "%.2f" .Result.Bandwidth.SequentialRead.BandwidthMBps}}</div>
+                        <div class="metric-unit">MB/s</div>
+                        <div class="metric-label">顺序读取带宽</div>
+                    </div>
+                    <div class="metric-card green">
+                        <div class="metric-value">{{printf "%.2f" .Result.Bandwidth.SequentialWrite.BandwidthMBps}}</div>
+                        <div class="metric-unit">MB/s</div>
+                        <div class="metric-label">顺序写入带宽</div>
+                    </div>
+                </div>
+                <div id="bandwidthChart" class="chart-container"></div>
+            </div>
+        </div>
+        {{end}}
+
+        <!-- Block Size Results -->
+        {{if .Result.BlockSize}}
+        <div class="card">
+            <div class="card-body">
+                <h2 class="section-title">块大小探测结果</h2>
+                <div class="results-grid">
+                    <div class="metric-card purple">
+                        <div class="metric-value">{{printf "%d" (div .Result.BlockSize.OptimalBlockSize 1024)}}</div>
+                        <div class="metric-unit">KB</div>
+                        <div class="metric-label">最优块大小</div>
+                    </div>
+                </div>
+                <div id="blockSizeChart" class="chart-container"></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>块大小</th>
+                            <th>读取带宽</th>
+                            <th>写入带宽</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Result.BlockSize.Results}}
+                        <tr>
+                            <td>
+                                {{printf "%d" (div .BlockSize 1024)}} KB
+                                {{if eq .BlockSize $.Result.BlockSize.OptimalBlockSize}}
+                                <span class="badge badge-optimal">最优</span>
+                                {{end}}
+                            </td>
+                            <td>{{printf "%.2f" .ReadBandwidthMBps}} MB/s</td>
+                            <td>{{printf "%.2f" .WriteBandwidthMBps}} MB/s</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {{end}}
+
+        <!-- IOPS Results -->
+        {{if .Result.IOPS}}
+        <div class="card">
+            <div class="card-body">
+                <h2 class="section-title">IOPS 测试结果</h2>
+                <div class="results-grid">
+                    <div class="metric-card orange">
+                        <div class="metric-value">{{formatNumber .Result.IOPS.RandomRead.IOPS}}</div>
+                        <div class="metric-unit">IOPS</div>
+                        <div class="metric-label">随机读取</div>
+                    </div>
+                    <div class="metric-card purple">
+                        <div class="metric-value">{{formatNumber .Result.IOPS.RandomWrite.IOPS}}</div>
+                        <div class="metric-unit">IOPS</div>
+                        <div class="metric-label">随机写入</div>
+                    </div>
+                </div>
+                <div id="iopsChart" class="chart-container"></div>
+            </div>
+        </div>
+        {{end}}
+
+        <!-- Latency Results -->
+        {{if .Result.Latency}}
+        <div class="card">
+            <div class="card-body">
+                <h2 class="section-title">延迟测试结果</h2>
+                <div class="results-grid">
+                    <div class="info-item">
+                        <div class="info-label">读取平均延迟</div>
+                        <div class="info-value">{{formatLatency .Result.Latency.ReadLatency.AvgUs}}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">读取 P99 延迟</div>
+                        <div class="info-value">{{formatLatency .Result.Latency.ReadLatency.P99Us}}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">写入平均延迟</div>
+                        <div class="info-value">{{formatLatency .Result.Latency.WriteLatency.AvgUs}}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">写入 P99 延迟</div>
+                        <div class="info-value">{{formatLatency .Result.Latency.WriteLatency.P99Us}}</div>
+                    </div>
+                </div>
+                <div id="latencyChart" class="chart-container"></div>
+            </div>
+        </div>
+        {{end}}
+
+        <!-- Memory Compare Results -->
+        {{if .Result.MemoryCompare}}
+        <div class="card">
+            <div class="card-body">
+                <h2 class="section-title">内存对比结果</h2>
+                <div class="results-grid">
+                    <div class="metric-card blue">
+                        <div class="metric-value">{{printf "%.2f" .Result.MemoryCompare.DiskBandwidth}}</div>
+                        <div class="metric-unit">MB/s</div>
+                        <div class="metric-label">磁盘带宽</div>
+                    </div>
+                    <div class="metric-card green">
+                        <div class="metric-value">{{printf "%.2f" .Result.MemoryCompare.MemoryBandwidth}}</div>
+                        <div class="metric-unit">MB/s</div>
+                        <div class="metric-label">内存带宽</div>
+                    </div>
+                    <div class="metric-card orange">
+                        <div class="metric-value">{{printf "%.1f" .Result.MemoryCompare.Ratio}}x</div>
+                        <div class="metric-unit"></div>
+                        <div class="metric-label">性能比值</div>
+                    </div>
+                </div>
+                <div id="memoryCompareChart" class="chart-container"></div>
+            </div>
+        </div>
+        {{end}}
+
+        <div class="footer">
+            <p>磁盘性能评估工具 - 使用 Direct I/O 进行准确的磁盘性能测量</p>
+            <p>报告生成时间: {{.GeneratedAt.Format "2006-01-02 15:04:05"}}</p>
+        </div>
+    </div>
+
+    <script>
+        // Initialize charts
+        {{if .Result.Bandwidth}}
+        var bandwidthChart = echarts.init(document.getElementById('bandwidthChart'));
+        bandwidthChart.setOption({
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: ['顺序读取', '顺序写入'] },
+            yAxis: { type: 'value', name: 'MB/s' },
+            series: [{
+                type: 'bar',
+                data: [
+                    { value: {{.Result.Bandwidth.SequentialRead.BandwidthMBps}}, itemStyle: { color: '#667eea' } },
+                    { value: {{.Result.Bandwidth.SequentialWrite.BandwidthMBps}}, itemStyle: { color: '#38ef7d' } }
+                ],
+                barWidth: '40%'
+            }]
+        });
+        {{end}}
+
+        {{if .Result.BlockSize}}
+        var blockSizeChart = echarts.init(document.getElementById('blockSizeChart'));
+        blockSizeChart.setOption({
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['读取', '写入'] },
+            xAxis: { 
+                type: 'category', 
+                data: [{{range .Result.BlockSize.Results}}'{{printf "%d" (div .BlockSize 1024)}}KB',{{end}}]
+            },
+            yAxis: { type: 'value', name: 'MB/s' },
+            series: [
+                {
+                    name: '读取',
+                    type: 'line',
+                    data: [{{range .Result.BlockSize.Results}}{{.ReadBandwidthMBps}},{{end}}],
+                    smooth: true,
+                    itemStyle: { color: '#667eea' }
+                },
+                {
+                    name: '写入',
+                    type: 'line',
+                    data: [{{range .Result.BlockSize.Results}}{{.WriteBandwidthMBps}},{{end}}],
+                    smooth: true,
+                    itemStyle: { color: '#38ef7d' }
+                }
+            ]
+        });
+        {{end}}
+
+        {{if .Result.IOPS}}
+        var iopsChart = echarts.init(document.getElementById('iopsChart'));
+        iopsChart.setOption({
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: ['随机读取', '随机写入'] },
+            yAxis: { type: 'value', name: 'IOPS' },
+            series: [{
+                type: 'bar',
+                data: [
+                    { value: {{.Result.IOPS.RandomRead.IOPS}}, itemStyle: { color: '#f5576c' } },
+                    { value: {{.Result.IOPS.RandomWrite.IOPS}}, itemStyle: { color: '#4facfe' } }
+                ],
+                barWidth: '40%'
+            }]
+        });
+        {{end}}
+
+        {{if .Result.MemoryCompare}}
+        var memoryCompareChart = echarts.init(document.getElementById('memoryCompareChart'));
+        memoryCompareChart.setOption({
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: ['磁盘', '内存'] },
+            yAxis: { type: 'value', name: 'MB/s' },
+            series: [{
+                type: 'bar',
+                data: [
+                    { value: {{.Result.MemoryCompare.DiskBandwidth}}, itemStyle: { color: '#667eea' } },
+                    { value: {{.Result.MemoryCompare.MemoryBandwidth}}, itemStyle: { color: '#38ef7d' } }
+                ],
+                barWidth: '40%'
+            }]
+        });
+        {{end}}
+
+        // Resize charts on window resize
+        window.addEventListener('resize', function() {
+            {{if .Result.Bandwidth}}bandwidthChart.resize();{{end}}
+            {{if .Result.BlockSize}}blockSizeChart.resize();{{end}}
+            {{if .Result.IOPS}}iopsChart.resize();{{end}}
+            {{if .Result.MemoryCompare}}memoryCompareChart.resize();{{end}}
+        });
+    </script>
+</body>
+</html>
