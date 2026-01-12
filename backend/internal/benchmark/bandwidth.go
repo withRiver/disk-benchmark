@@ -37,7 +37,8 @@ func (b *BandwidthBenchmark) Run(ctx context.Context) (*models.BandwidthResult, 
 	// Clear cache before tests
 	if err := ClearCache(); err != nil {
 		// Log warning but continue - may not have root privileges
-		fmt.Printf("Warning: failed to clear cache: %v\n", err)
+		// Don't print to stdout as it interferes with TUI
+		_ = err
 	}
 
 	// Run sequential read test

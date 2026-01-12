@@ -60,3 +60,39 @@ func CleanupAllTestFiles(diskPath string) error {
 func CleanupTaskFiles(diskPath, taskID string) error {
 	return CleanupTestFiles(diskPath, taskID)
 }
+
+// ListTestFiles returns a list of test files in the given directory.
+func ListTestFiles(diskPath string) ([]string, error) {
+	patterns := []string{
+		".disk-benchmark-test-",
+		".disk-benchmark-write-",
+		".disk-benchmark-blocksize-",
+		".disk-benchmark-iops-",
+		".disk-benchmark-latency-",
+		".disk-benchmark-memcmp-",
+		".disk-benchmark-permission-test",
+		".disk-benchmark-directio-test",
+	}
+
+	entries, err := os.ReadDir(diskPath)
+	if err != nil {
+		return nil, err
+	}
+
+	var files []string
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+
+		name := entry.Name()
+		for _, pattern := range patterns {
+			if strings.HasPrefix(name, pattern) {
+				files = append(files, filepath.Join(diskPath, name))
+				break
+			}
+		}
+	}
+
+	return files, nil
+}

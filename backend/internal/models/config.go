@@ -47,16 +47,23 @@ func DefaultTestConfig() *TestConfig {
 
 // Validate validates the test configuration
 func (c *TestConfig) Validate() error {
-	if c.FileSize < 1024*1024 {
+	// Only set defaults if values are zero/unset
+	if c.FileSize <= 0 {
 		c.FileSize = DefaultFileSize
 	}
 
-	if c.Iterations < 3 {
+	// Allow any positive iteration count (minimum 1)
+	if c.Iterations <= 0 {
 		c.Iterations = DefaultIterations
 	}
 
 	if len(c.BlockSizes) == 0 {
 		c.BlockSizes = DefaultBlockSizes
+	}
+
+	// Set default block size if not specified (use largest from BlockSizes)
+	if c.BlockSize <= 0 {
+		c.BlockSize = c.GetDefaultBlockSize()
 	}
 
 	if c.QueueDepth < 1 {

@@ -50,13 +50,9 @@ func (b *BlockSizeBenchmark) Run(ctx context.Context) (*models.BlockSizeResult, 
 	currentStep := 0
 
 	var maxReadBandwidth, maxWriteBandwidth float64
-	var optimalBlockSize int
 
-	fmt.Printf("Starting block size test with %d block sizes: ", len(BlockSizes))
-	for _, size := range BlockSizes {
-		fmt.Printf("%dKB ", size/1024)
-	}
-	fmt.Println()
+	// Send progress message instead of printing to stdout
+	b.sendProgress(fmt.Sprintf("Testing %d block sizes", len(BlockSizes)), 0)
 
 	for _, blockSize := range BlockSizes {
 		select {
@@ -76,7 +72,9 @@ func (b *BlockSizeBenchmark) Run(ctx context.Context) (*models.BlockSizeResult, 
 			return nil, fmt.Errorf("read test failed for %dKB: %w", blockSize/1024, err)
 		}
 		metric.ReadBandwidthMBps = readBandwidth
-		metric.ReadMBps = readBandwidth // Also set the field expected by frontend
+		metric.ReadMBps = readBandwidth
+		// Calculate IOPS: (bandwidth in MB/s * 1024 * 1024) / block size
+		metric.ReadIOPS = (readBandwidth * 1024 * 1024) / float64(blockSize)
 		currentStep++
 
 		// Test write bandwidth
@@ -86,23 +84,30 @@ func (b *BlockSizeBenchmark) Run(ctx context.Context) (*models.BlockSizeResult, 
 			return nil, fmt.Errorf("write test failed for %dKB: %w", blockSize/1024, err)
 		}
 		metric.WriteBandwidthMBps = writeBandwidth
-		metric.WriteMBps = writeBandwidth // Also set the field expected by frontend
+		metric.WriteMBps = writeBandwidth
+		// Calculate IOPS: (bandwidth in MB/s * 1024 * 1024) / block size
+		metric.WriteIOPS = (writeBandwidth * 1024 * 1024) / float64(blockSize)
 		currentStep++
 
 		result.Results = append(result.Results, metric)
 
-		// Track optimal block size (based on combined read+write)
-		combinedBandwidth := readBandwidth + writeBandwidth
-		if combinedBandwidth > maxReadBandwidth+maxWriteBandwidth {
+		// Track optimal block sizes separately for read and write
+		if readBandwidth > maxReadBandwidth {
 			maxReadBandwidth = readBandwidth
+			result.OptimalReadBlock = blockSize
+		}
+		if writeBandwidth > maxWriteBandwidth {
 			maxWriteBandwidth = writeBandwidth
-			optimalBlockSize = blockSize
+			result.OptimalWriteBlock = blockSize
 		}
 
 		b.sendMetrics(readBandwidth, writeBandwidth, blockSize)
 	}
 
-	result.OptimalBlockSize = optimalBlockSize
+	// Set optimal block size to the one with best combined performance
+	if result.OptimalReadBlock > 0 {
+		result.OptimalBlockSize = result.OptimalReadBlock
+	}
 	result.OptimalReadBandwidth = maxReadBandwidth
 	result.OptimalWriteBandwidth = maxWriteBandwidth
 
