@@ -28,6 +28,11 @@ const (
 	MessageTypeStatus   MessageType = "status"
 	MessageTypeError    MessageType = "error"
 	MessageTypeResult   MessageType = "result"
+	// Cleanup message types
+	MessageTypeCleanupProgress MessageType = "cleanup_progress"
+	MessageTypeCleanupResult   MessageType = "cleanup_result"
+	MessageTypeCleanupError    MessageType = "cleanup_error"
+	MessageTypeCleanupCancelled MessageType = "cleanup_cancelled"
 )
 
 // Message represents a WebSocket message.

@@ -9,6 +9,7 @@ import type {
 } from '../types';
 import { getDisks, createTask, getTasks, startTask, cancelTask, deleteTask } from '../services/api';
 import wsClient from '../services/websocket';
+import { CleanupButton } from '../components/Cleanup/CleanupButton';
 
 const TEST_TYPES: { value: TestType; label: string; description: string }[] = [
   { value: 'bandwidth', label: '带宽测试', description: '测量顺序读写带宽 (MB/s)' },
@@ -277,13 +278,24 @@ function Dashboard() {
               取消测试
             </button>
           ) : (
-            <button
-              onClick={handleStartTest}
-              disabled={isLoading || !selectedDisk}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
-            >
-              {isLoading ? '启动中...' : '开始测试'}
-            </button>
+            <>
+              <button
+                onClick={handleStartTest}
+                disabled={isLoading || !selectedDisk}
+                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
+              >
+                {isLoading ? '启动中...' : '开始测试'}
+              </button>
+              
+              <CleanupButton
+                disabled={currentTask?.status === 'running' as TaskStatus || isLoading}
+                onCleanupComplete={() => {
+                  // Refresh tasks list after cleanup
+                  getTasks().then(taskList => setTasks(taskList.tasks));
+                }}
+                className="ml-2"
+              />
+            </>
           )}
         </div>
       </div>

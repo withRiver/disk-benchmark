@@ -150,7 +150,7 @@ export interface BenchmarkTask {
 }
 
 // WebSocket message types
-export type WSMessageType = 'progress' | 'metrics' | 'status' | 'error' | 'result';
+export type WSMessageType = 'progress' | 'metrics' | 'status' | 'error' | 'result' | 'cleanup_progress' | 'cleanup_result' | 'cleanup_error' | 'cleanup_cancelled';
 
 // WebSocket message
 export interface WSMessage<T = unknown> {

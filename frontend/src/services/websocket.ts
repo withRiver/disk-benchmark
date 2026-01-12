@@ -5,6 +5,58 @@ import type {
   StatusPayload,
 } from '../types';
 
+// Cleanup-specific types
+interface CleanupProgressPayload {
+  operation_id: string;
+  phase: string;
+  current_step: number;
+  total_steps: number;
+  percent_complete: number;
+  files_deleted: number;
+  files_failed: number;
+  space_freed: number;
+  current_file?: string;
+}
+
+interface CleanupResultPayload {
+  success: boolean;
+  operation_id: string;
+  status: string;
+  summary: {
+    total_files: number;
+    deleted_files: number;
+    failed_files: number;
+    space_freed: number;
+    duration: number;
+  };
+  errors: Array<{
+    code: string;
+    message: string;
+    file_path: string;
+    timestamp: string;
+    recoverable: boolean;
+  }>;
+  performance: {
+    total_duration: number;
+    scan_duration: number;
+    deletion_duration: number;
+    files_per_second: number;
+    bytes_per_second: number;
+  };
+  report_path: string;
+}
+
+interface CleanupCancelledPayload {
+  operation_id: string;
+  reason: string;
+  partial_results: {
+    files_processed: number;
+    files_deleted: number;
+    files_failed: number;
+    space_freed: number;
+  };
+}
+
 type MessageHandler<T> = (payload: T) => void;
 
 interface WebSocketHandlers {
@@ -14,6 +66,11 @@ interface WebSocketHandlers {
   onError?: MessageHandler<StatusPayload>;
   onConnect?: () => void;
   onDisconnect?: () => void;
+  // Cleanup handlers
+  onCleanupProgress?: MessageHandler<CleanupProgressPayload>;
+  onCleanupResult?: MessageHandler<CleanupResultPayload>;
+  onCleanupError?: MessageHandler<StatusPayload>;
+  onCleanupCancelled?: MessageHandler<CleanupCancelledPayload>;
 }
 
 class WebSocketClient {
@@ -127,6 +184,19 @@ class WebSocketClient {
           case 'error':
             this.handlers.onError?.(message.payload as StatusPayload);
             break;
+          // Cleanup message types
+          case 'cleanup_progress':
+            this.handlers.onCleanupProgress?.(message.payload as CleanupProgressPayload);
+            break;
+          case 'cleanup_result':
+            this.handlers.onCleanupResult?.(message.payload as CleanupResultPayload);
+            break;
+          case 'cleanup_error':
+            this.handlers.onCleanupError?.(message.payload as StatusPayload);
+            break;
+          case 'cleanup_cancelled':
+            this.handlers.onCleanupCancelled?.(message.payload as CleanupCancelledPayload);
+            break;
           default:
             console.warn('Unknown message type:', message.type);
         }
@@ -163,6 +233,14 @@ class WebSocketClient {
 
 // Singleton instance
 export const wsClient = new WebSocketClient();
+
+// Export cleanup types for use in components
+export type {
+  CleanupProgressPayload,
+  CleanupResultPayload,
+  CleanupCancelledPayload,
+  WebSocketHandlers
+};
 
 // React hook for WebSocket
 export function useWebSocket(
